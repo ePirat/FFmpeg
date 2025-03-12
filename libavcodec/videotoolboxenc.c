@@ -1357,6 +1357,23 @@ static int vtenc_create_encoder(AVCodecContext   *avctx,
         av_log(avctx, AV_LOG_ERROR, "-q:v qscale not available for encoder. Use -b:v bitrate instead.\n");
         return AVERROR_EXTERNAL;
     }
+    
+    {
+        CFNumberRef framerate_num = CFNumberCreate(kCFAllocatorDefault,
+                                                   kCFNumberFloatType,
+                                                   &(float){ 60 });
+        if (!framerate_num)
+            return AVERROR(ENOMEM);
+        
+        status = VTSessionSetProperty(vtctx->session,
+                                      kVTCompressionPropertyKey_ExpectedFrameRate,
+                                      framerate_num);
+        if (status == kVTPropertyNotSupportedErr) {
+            av_log(avctx, AV_LOG_ERROR, "Error: kVTCompressionPropertyKey_ExpectedFrameRate is not supported by the encoder.\n");
+            return AVERROR_EXTERNAL;
+        }
+        CFRelease(framerate_num);
+    }
 
     if (avctx->flags & AV_CODEC_FLAG_QSCALE || avctx->global_quality > 0) {
         float factor = (avctx->flags & AV_CODEC_FLAG_QSCALE) ?
